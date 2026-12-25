@@ -3,480 +3,237 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>離線 NFC 關卡打卡系統</title>
+  <title>NFC 關卡離線打卡機 v2</title>
   <style>
-    :root {
-      --primary: #1f4e78;
-      --primary-light: #2e6da4;
-      --success: #198754;
-      --warning: #fd7e14;
-      --danger: #dc3545;
-      --bg: #f4f6f9;
-      --card: #ffffff;
-      --text: #212529;
-      --muted: #6c757d;
-    }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft JhengHei", sans-serif; }
-    body {
-      margin: 0;
-      padding: 16px;
-      background-color: var(--bg);
-      color: var(--text);
-      transition: background-color 0.2s ease;
-    }
-    body.flash-success { background-color: #d1e7dd; }
-    body.flash-warn { background-color: #fff3cd; }
-
-    .container { max-width: 540px; margin: 0 auto; }
-    .header {
-      background: var(--primary);
-      color: #fff;
-      padding: 14px 16px;
-      border-radius: 12px;
-      margin-bottom: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
-    }
-    .header h1 { margin: 0; font-size: 18px; }
-    .clock { font-size: 15px; font-weight: bold; font-variant-numeric: tabular-nums; background: rgba(255,255,255,0.15); padding: 4px 10px; border-radius: 6px; }
-
-    .card {
-      background: var(--card);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
-    }
-    .row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
-    .row:last-child { margin-bottom: 0; }
-    label { font-weight: 700; font-size: 15px; white-space: nowrap; }
-    select {
-      flex: 1;
-      padding: 10px 12px;
-      font-size: 16px;
-      font-weight: 700;
-      border: 2px solid var(--primary);
-      border-radius: 8px;
-      background: #fff;
-      color: var(--primary);
-    }
-
-    .btn {
-      width: 100%;
-      padding: 15px;
-      font-size: 18px;
-      font-weight: 700;
-      border: none;
-      border-radius: 10px;
-      cursor: pointer;
-      color: #fff;
-      transition: opacity 0.15s;
-    }
-    .btn:active { opacity: 0.85; }
-    .btn-scan { background: var(--success); }
-    .btn-scan.scanning { background: var(--primary-light); animation: pulse 2s infinite; }
-    .btn-export { background: var(--primary); margin-bottom: 10px; }
-    .btn-clear { background: var(--danger); font-size: 14px; padding: 10px; }
-    .btn-test { background: var(--muted); font-size: 14px; padding: 10px; margin-top: 8px; }
-
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(46, 109, 164, 0.5); }
-      70% { box-shadow: 0 0 0 10px rgba(46, 109, 164, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(46, 109, 164, 0); }
-    }
-
-    .status-box {
-      text-align: center;
-      padding: 18px 12px;
-      border-radius: 10px;
-      background: #f8f9fa;
-      border: 2px dashed #ced4da;
-      margin-top: 12px;
-    }
-    .status-title { font-size: 14px; color: var(--muted); margin-bottom: 4px; }
-    .status-main { font-size: 22px; font-weight: 800; color: var(--primary); word-break: break-all; }
-    .status-sub { font-size: 14px; color: var(--success); font-weight: 600; margin-top: 4px; }
-
-    .stats-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      font-weight: 700;
-    }
-    .badge {
-      background: var(--primary);
-      color: #fff;
-      padding: 3px 10px;
-      border-radius: 20px;
-      font-size: 14px;
-    }
-
-    .log-list {
-      max-height: 260px;
-      overflow-y: auto;
-      border-top: 1px solid #eee;
-    }
-    .log-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 4px;
-      border-bottom: 1px solid #f0f0f0;
-      font-size: 14px;
-    }
-    .log-uid { font-weight: 700; font-family: monospace; font-size: 14px; }
-    .log-meta { color: var(--muted); font-size: 12px; }
-    .log-time { font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
-
-    .alert-unsupported {
-      display: none;
-      background: #f8d7da;
-      color: #842029;
-      padding: 12px;
-      border-radius: 8px;
-      font-size: 14px;
-      margin-bottom: 12px;
-      line-height: 1.5;
-    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 16px; background: #f3f4f6; color: #111827; }
+    .card { background: #ffffff; border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    h1 { font-size: 20px; margin: 0 0 8px 0; text-align: center; }
+    .clock { font-size: 26px; font-weight: bold; text-align: center; color: #1d4ed8; font-variant-numeric: tabular-nums; margin-bottom: 8px; }
+    label { font-weight: bold; display: block; margin-bottom: 6px; font-size: 15px; }
+    select { width: 100%; padding: 12px; font-size: 16px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; }
+    .btn { width: 100%; padding: 15px; font-size: 17px; font-weight: bold; border: none; border-radius: 10px; cursor: pointer; margin-top: 10px; }
+    .btn-green { background: #16a34a; color: #ffffff; }
+    .btn-green:active { background: #15803d; }
+    .btn-blue { background: #2563eb; color: #ffffff; }
+    .btn-gray { background: #e5e7eb; color: #374151; font-size: 14px; padding: 10px; }
+    .btn-red { background: #dc2626; color: #ffffff; font-size: 14px; padding: 10px; }
+    .status-box { margin-top: 12px; padding: 12px; border-radius: 8px; background: #f9fafb; border: 1px solid #d1d5db; font-size: 15px; line-height: 1.5; word-break: break-all; }
+    .status-scanning { background: #dcfce7; border-color: #22c55e; color: #14532d; font-weight: bold; }
+    .status-error { background: #fee2e2; border-color: #ef4444; color: #7f1d1d; }
+    .flash-success { animation: flashBg 0.6s ease; }
+    @keyframes flashBg { 0% { background-color: #4ade80; } 100% { background-color: #f3f4f6; } }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 8px 4px; text-align: left; }
+    th { background: #f9fafb; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #dbeafe; color: #1e40af; font-weight: bold; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <h1>NFC 關卡離線打卡機</h1>
-      <div class="clock" id="liveClock">00:00:00</div>
-    </div>
+  <div class="card">
+    <h1>NFC 關卡離線打卡機 (v2)</h1>
+    <div class="clock" id="liveClock">00:00:00</div>
+    <label for="stationSelect">選擇目前關卡：</label>
+    <select id="stationSelect">
+      <option value="CP01">CP01（第 1 關）</option>
+      <option value="CP02">CP02（第 2 關）</option>
+      <option value="CP03">CP03（第 3 關）</option>
+      <option value="CP04">CP04（第 4 關）</option>
+      <option value="CP05">CP05（第 5 關）</option>
+      <option value="CP06">CP06（第 6 關）</option>
+    </select>
 
-    <div id="unsupportedAlert" class="alert-unsupported">
-      <strong>⚠️ 偵測不到 Web NFC 功能：</strong><br/>
-      請確認：<br/>
-      1. 使用 <strong>Android 手機</strong> 搭配 <strong>Chrome 瀏覽器</strong>。<br/>
-      2. 網址列必須是 <code>https://</code> 或 <code>http://localhost</code>（直接雙擊 <code>file://</code> 開啟會被 Chrome 封鎖 NFC 權限，請改用本機伺服器 App 開啟）。
-    </div>
+    <button type="button" class="btn btn-green" id="startBtn">啟動 NFC 連續掃描</button>
+    <button type="button" class="btn btn-gray" id="testBeepBtn">測試提示音與震動</button>
 
-    <div class="card">
-      <div class="row">
-        <label for="stationSelect">目前關卡：</label>
-        <select id="stationSelect">
-          <option value="CP01">CP01（第 1 關）</option>
-          <option value="CP02">CP02（第 2 關）</option>
-          <option value="CP03">CP03（第 3 關）</option>
-          <option value="CP04">CP04（第 4 關）</option>
-          <option value="CP05">CP05（第 5 關）</option>
-          <option value="CP06">CP06（第 6 關）</option>
-        </select>
-      </div>
-
-      <button id="startScanBtn" class="btn btn-scan">啟動 NFC 連續掃描</button>
-      <button id="testBeepBtn" class="btn btn-test">測試提示音與震動</button>
-
-      <div class="status-box" id="statusBox">
-        <div class="status-title">掃描狀態</div>
-        <div class="status-main" id="statusMain">等待啟動掃描</div>
-        <div class="status-sub" id="statusSub">防重複冷卻保護：5 秒</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="stats-bar">
-        <span>本地已暫存打卡紀錄</span>
-        <span class="badge" id="recordCount">0 筆</span>
-      </div>
-      <div class="log-list" id="logList">
-        <div style="text-align:center; color:#999; padding:20px 0;">尚無打卡紀錄</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <button id="exportCsvBtn" class="btn btn-export">一鍵匯出 Excel 專用 CSV</button>
-      <button id="clearDataBtn" class="btn btn-clear">清空本機紀錄（僅限賽前重置）</button>
+    <div class="status-box" id="statusBox">
+      狀態：等待點擊綠色按鈕啟動掃描（防重複冷卻：5 秒）
     </div>
   </div>
 
-  <script>
-    const STORAGE_KEY = "nfc_checkpoint_logs_v1";
-    const STATION_KEY = "nfc_selected_station_v1";
-    const COOLDOWN_MS = 5000; // 5 秒防重複冷卻
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong>本地已暫存打卡紀錄</strong>
+      <span class="badge" id="recordCount">0 筆</span>
+    </div>
+    <div style="max-height: 240px; overflow-y: auto; margin-top: 6px;">
+      <table>
+        <thead>
+          <tr>
+            <th>拍卡時間</th>
+            <th>關卡</th>
+            <th>手帶 UID</th>
+          </tr>
+        </thead>
+        <tbody id="logTableBody">
+          <tr><td colspan="3" style="text-align:center; color:#6b7280;">尚無打卡紀錄</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <button type="button" class="btn btn-blue" id="exportBtn">一鍵匯出 Excel 專用 CSV</button>
+    <button type="button" class="btn btn-red" id="clearBtn">清空本機紀錄（僅限賽前重置）</button>
+  </div>
 
-    let records = [];
-    let lastScanMap = {}; // { uid: timestamp_ms }
-    let audioCtx = null;
+  <script>
+    const STORAGE_KEY = "nfc_offline_logs_v2";
+    const COOLDOWN_MS = 5000;
+    const recentScans = {};
     let isScanning = false;
 
-    const stationSelect = document.getElementById("stationSelect");
-    const startScanBtn = document.getElementById("startScanBtn");
-    const testBeepBtn = document.getElementById("testBeepBtn");
-    const exportCsvBtn = document.getElementById("exportCsvBtn");
-    const clearDataBtn = document.getElementById("clearDataBtn");
-    const statusMain = document.getElementById("statusMain");
-    const statusSub = document.getElementById("statusSub");
-    const logList = document.getElementById("logList");
+    const statusBox = document.getElementById("statusBox");
+    const logTableBody = document.getElementById("logTableBody");
     const recordCount = document.getElementById("recordCount");
-    const liveClock = document.getElementById("liveClock");
-    const unsupportedAlert = document.getElementById("unsupportedAlert");
+    const stationSelect = document.getElementById("stationSelect");
 
-    // 1. Live Clock (HH:MM:SS)
-    function formatTime(dateObj) {
-      const hh = String(dateObj.getHours()).padStart(2, "0");
-      const mm = String(dateObj.getMinutes()).padStart(2, "0");
-      const ss = String(dateObj.getSeconds()).padStart(2, "0");
-      return `${hh}:${mm}:${ss}`;
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function formatTime(d) {
+      return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
     }
 
     setInterval(() => {
-      liveClock.textContent = formatTime(new Date());
+      document.getElementById("liveClock").textContent = formatTime(new Date());
     }, 500);
-    liveClock.textContent = formatTime(new Date());
 
-    // 2. Load saved data from localStorage
-    function loadState() {
-      const savedStation = localStorage.getItem(STATION_KEY);
-      if (savedStation) stationSelect.value = savedStation;
-
-      const savedLogs = localStorage.getItem(STORAGE_KEY);
-      if (savedLogs) {
-        try {
-          records = JSON.parse(savedLogs);
-        } catch (e) {
-          records = [];
-        }
-      }
-      renderLogs();
+    function setStatus(msg, type) {
+      statusBox.textContent = msg;
+      statusBox.className = "status-box" + (type ? " " + type : "");
     }
 
-    stationSelect.addEventListener("change", () => {
-      localStorage.setItem(STATION_KEY, stationSelect.value);
-    });
-
-    // 3. Offline Beep Sound via Web Audio API
-    function playBeep(type = "success") {
+    function playFeedback() {
       try {
-        if (!audioCtx) {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        if (audioCtx.state === "suspended") {
-          audioCtx.resume();
-        }
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-
-        if (type === "success") {
+        if (navigator.vibrate) navigator.vibrate(150);
+      } catch (e) {}
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
           osc.type = "sine";
-          osc.frequency.setValueAtTime(1046.5, audioCtx.currentTime); // C6 crisp beep
-          gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.18);
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.25, ctx.currentTime);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
           osc.start();
-          osc.stop(audioCtx.currentTime + 0.18);
-          if (navigator.vibrate) navigator.vibrate(120);
-        } else {
-          // Cooldown warning double low tone
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(330, audioCtx.currentTime);
-          gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
-          osc.start();
-          osc.stop(audioCtx.currentTime + 0.25);
-          if (navigator.vibrate) navigator.vibrate([60, 50, 60]);
+          osc.stop(ctx.currentTime + 0.15);
         }
+      } catch (e) {}
+    }
+
+    function loadRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
       } catch (e) {
-        console.warn("Audio error:", e);
+        return [];
       }
     }
 
-    testBeepBtn.addEventListener("click", () => {
-      playBeep("success");
-      flashScreen("flash-success");
-      statusMain.textContent = "音效與震動正常";
-      statusSub.textContent = "請點擊上方綠色按鈕啟動掃描";
+    function saveRecords(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function renderTable() {
+      const list = loadRecords();
+      recordCount.textContent = list.length + " 筆";
+      if (list.length === 0) {
+        logTableBody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#6b7280;">尚無打卡紀錄</td></tr>';
+        return;
+      }
+      const reversed = list.slice().reverse();
+      logTableBody.innerHTML = reversed.map(r =>
+        "<tr><td>" + r.time + "</td><td>" + r.station + "</td><td>" + r.uid + "</td></tr>"
+      ).join("");
+    }
+
+    document.getElementById("testBeepBtn").addEventListener("click", function() {
+      playFeedback();
+      setStatus("測試成功：已觸發提示音與震動！", "");
     });
 
-    function flashScreen(cls) {
-      document.body.classList.remove("flash-success", "flash-warn");
-      void document.body.offsetWidth;
-      document.body.classList.add(cls);
-      setTimeout(() => document.body.classList.remove(cls), 450);
-    }
-
-    // 4. Normalize UID (uppercase with colons e.g. 04:A3:22:9B:11:80)
-    function normalizeUID(rawSerial) {
-      if (!rawSerial) return "UNKNOWN_UID";
-      const clean = rawSerial.replace(/[^a-fA-F0-9]/g, "").toUpperCase();
-      if (clean.length >= 8 && clean.length % 2 === 0) {
-        return clean.match(/.{1,2}/g).join(":");
-      }
-      return rawSerial.toUpperCase();
-    }
-
-    // Extract optional NDEF Text tag label (e.g. G1-01)
-    function extractTextTag(message) {
-      if (!message || !message.records) return "";
-      for (const rec of message.records) {
-        if (rec.recordType === "text") {
-          try {
-            const decoder = new TextDecoder(rec.encoding || "utf-8");
-            return decoder.decode(rec.data);
-          } catch (e) {
-            return "";
-          }
-        }
-      }
-      return "";
-    }
-
-    // 5. Handle NFC Scan Event
-    function handleTagRead(serialNumber, message) {
-      const uid = normalizeUID(serialNumber);
-      const tagText = extractTextTag(message);
-      const now = Date.now();
-      const station = stationSelect.value;
-
-      // 5-second cooldown check per UID + Station
-      const cooldownKey = `${station}_${uid}`;
-      if (lastScanMap[cooldownKey] && (now - lastScanMap[cooldownKey] < COOLDOWN_MS)) {
-        const remain = Math.ceil((COOLDOWN_MS - (now - lastScanMap[cooldownKey])) / 1000);
-        playBeep("warn");
-        flashScreen("flash-warn");
-        statusMain.textContent = `重複拍卡已略過 (${uid})`;
-        statusSub.textContent = `請等待 ${remain} 秒後再掃同一手環`;
-        statusSub.style.color = "#d97706";
-        return;
-      }
-
-      lastScanMap[cooldownKey] = now;
-      const timeStr = formatTime(new Date(now));
-
-      const entry = {
-        time: timeStr,
-        station: station,
-        uid: uid,
-        label: tagText
-      };
-
-      records.unshift(entry);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-
-      playBeep("success");
-      flashScreen("flash-success");
-      statusMain.textContent = tagText ? `${tagText} (${uid})` : uid;
-      statusSub.textContent = `✓ 已記錄於 ${station} — ${timeStr}`;
-      statusSub.style.color = "#198754";
-
-      renderLogs();
-    }
-
-    function renderLogs() {
-      recordCount.textContent = `${records.length} 筆`;
-      if (records.length === 0) {
-        logList.innerHTML = '<div style="text-align:center; color:#999; padding:20px 0;">尚無打卡紀錄</div>';
-        return;
-      }
-      logList.innerHTML = records.slice(0, 50).map((r, idx) => `
-        <div class="log-item">
-          <div>
-            <div class="log-uid">${r.label ? `[${r.label}] ` : ""}${r.uid}</div>
-            <div class="log-meta">關卡：${r.station} · 序號 #${records.length - idx}</div>
-          </div>
-          <div class="log-time">${r.time}</div>
-        </div>
-      `).join("");
-    }
-
-    // 6. Start Web NFC Reader
-    startScanBtn.addEventListener("click", async () => {
-      // Unlock AudioContext on user gesture
-      playBeep("success");
-
+    document.getElementById("startBtn").addEventListener("click", async function() {
       if (!("NDEFReader" in window)) {
-        unsupportedAlert.style.display = "block";
-        statusMain.textContent = "瀏覽器不支援 Web NFC";
-        statusSub.textContent = "請參閱上方紅色提示說明";
-        statusSub.style.color = "#dc3545";
+        setStatus("錯誤：此瀏覽器環境不支援 Web NFC（找不到 NDEFReader）。請確認使用 Android 版 Google Chrome 且網址為 https://", "status-error");
         return;
       }
-
-      if (isScanning) return;
-
+      if (isScanning) {
+        setStatus("掃描中：請直接將 NFC 手環貼近手機背面感應區...", "status-scanning");
+        return;
+      }
+      setStatus("正在向系統請求 NFC 權限，請留意螢幕彈出視窗...", "");
       try {
         const ndef = new NDEFReader();
         await ndef.scan();
         isScanning = true;
-        startScanBtn.textContent = "● NFC 掃描運作中（請靠卡）";
-        startScanBtn.classList.add("scanning");
-        statusMain.textContent = "準備就緒，請感應手環";
-        statusSub.textContent = `目前設定關卡：${stationSelect.value}`;
-        statusSub.style.color = "#198754";
+        document.getElementById("startBtn").textContent = "NFC 掃描已啟動（運作中）";
+        setStatus("掃描啟動成功！請將 NFC 手環貼近手機背面感應區...", "status-scanning");
 
-        ndef.addEventListener("readingerror", () => {
-          playBeep("warn");
-          statusMain.textContent = "讀取失敗，請重新貼近手環";
-          statusSub.textContent = "請保持手環貼緊手機背面 1 秒";
-          statusSub.style.color = "#dc3545";
-        });
+        ndef.onreadingerror = () => {
+          setStatus("讀取失敗：手環移開太快或晶片格式異常，請重新貼緊再試一次。", "status-error");
+        };
 
-        ndef.addEventListener("reading", ({ message, serialNumber }) => {
-          handleTagRead(serialNumber, message);
-        });
-      } catch (error) {
-        unsupportedAlert.style.display = "block";
-        statusMain.textContent = "無法啟動 NFC 權限";
-        statusSub.textContent = error.message || "請確認已開啟手機 NFC 功能";
-        statusSub.style.color = "#dc3545";
+        ndef.onreading = (event) => {
+          const rawUid = (event.serialNumber || "UNKNOWN_UID").toUpperCase();
+          const station = stationSelect.value;
+          const now = Date.now();
+          const cooldownKey = station + "_" + rawUid;
+
+          if (recentScans[cooldownKey] && (now - recentScans[cooldownKey] < COOLDOWN_MS)) {
+            setStatus("冷卻略過：" + rawUid + " 剛剛已拍過卡（5 秒內不重複記錄）", "");
+            return;
+          }
+          recentScans[cooldownKey] = now;
+
+          const timeStr = formatTime(new Date(now));
+          const records = loadRecords();
+          records.push({ time: timeStr, station: station, uid: rawUid });
+          saveRecords(records);
+          renderTable();
+          playFeedback();
+
+          document.body.classList.remove("flash-success");
+          void document.body.offsetWidth;
+          document.body.classList.add("flash-success");
+
+          setStatus("打卡成功！[" + timeStr + "] " + station + " -> " + rawUid, "status-scanning");
+        };
+      } catch (err) {
+        setStatus("啟動失敗：" + (err && err.message ? err.message : String(err)), "status-error");
       }
     });
 
-    // 7. Export CSV matching Excel Sheet 3 (拍卡時間, 關卡編號, 手帶UID)
-    exportCsvBtn.addEventListener("click", () => {
+    document.getElementById("exportBtn").addEventListener("click", function() {
+      const records = loadRecords();
       if (records.length === 0) {
-        alert("目前沒有任何打卡紀錄可匯出！");
+        alert("目前沒有任何打卡紀錄可以匯出！");
         return;
       }
-      // Reverse to chronological order (earliest first)
-      const chronological = [...records].reverse();
-      // UTF-8 BOM for Chinese Excel compatibility
+      const station = stationSelect.value;
       let csv = "﻿拍卡時間,關卡編號,手帶UID
 ";
-      chronological.forEach(r => {
-        csv += `${r.time},${r.station},${r.uid}
-`;
+      records.forEach(r => {
+        csv += r.time + "," + r.station + "," + r.uid + "
+";
       });
-
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      const station = stationSelect.value;
-      const dateTag = new Date().toISOString().slice(0, 10).replace(/-/g, "");
       a.href = url;
-      a.download = `${station}_打卡紀錄_${dateTag}.csv`;
+      a.download = station + "_打卡紀錄.csv";
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     });
 
-    // 8. Clear Local Storage
-    clearDataBtn.addEventListener("click", () => {
-      if (records.length === 0) return;
-      if (confirm(`確定要清空本機所有 ${records.length} 筆打卡紀錄嗎？
-（建議先按上方「一鍵匯出 CSV」備份后再清空）`)) {
-        records = [];
-        lastScanMap = {};
+    document.getElementById("clearBtn").addEventListener("click", function() {
+      if (confirm("確定要清空這部手機上的所有本機打卡紀錄嗎？此動作無法復原！")) {
         localStorage.removeItem(STORAGE_KEY);
-        renderLogs();
-        statusMain.textContent = "紀錄已全部清空";
-        statusSub.textContent = "可開始新一輪測試";
+        renderTable();
+        setStatus("已清空本機紀錄，可重新開始掃描。", "");
       }
     });
 
-    // Check Web NFC support on load
-    if (!("NDEFReader" in window)) {
-      unsupportedAlert.style.display = "block";
-    }
-    loadState();
+    renderTable();
   </script>
 </body>
 </html>
