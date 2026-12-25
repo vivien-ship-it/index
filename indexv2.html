@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NFC 關卡離線打卡機 v2</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 16px; background: #f3f4f6; color: #111827; }
+    .card { background: #ffffff; border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    h1 { font-size: 20px; margin: 0 0 8px 0; text-align: center; }
+    .clock { font-size: 26px; font-weight: bold; text-align: center; color: #1d4ed8; font-variant-numeric: tabular-nums; margin-bottom: 8px; }
+    label { font-weight: bold; display: block; margin-bottom: 6px; font-size: 15px; }
+    select { width: 100%; padding: 12px; font-size: 16px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; }
+    .btn { width: 100%; padding: 15px; font-size: 17px; font-weight: bold; border: none; border-radius: 10px; cursor: pointer; margin-top: 10px; }
+    .btn-green { background: #16a34a; color: #ffffff; }
+    .btn-green:active { background: #15803d; }
+    .btn-blue { background: #2563eb; color: #ffffff; }
+    .btn-gray { background: #e5e7eb; color: #374151; font-size: 14px; padding: 10px; }
+    .btn-red { background: #dc2626; color: #ffffff; font-size: 14px; padding: 10px; }
+    .status-box { margin-top: 12px; padding: 12px; border-radius: 8px; background: #f9fafb; border: 1px solid #d1d5db; font-size: 15px; line-height: 1.5; word-break: break-all; }
+    .status-scanning { background: #dcfce7; border-color: #22c55e; color: #14532d; font-weight: bold; }
+    .status-error { background: #fee2e2; border-color: #ef4444; color: #7f1d1d; }
+    .flash-success { animation: flashBg 0.6s ease; }
+    @keyframes flashBg { 0% { background-color: #4ade80; } 100% { background-color: #f3f4f6; } }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 8px 4px; text-align: left; }
+    th { background: #f9fafb; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #dbeafe; color: #1e40af; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>NFC 關卡離線打卡機 (v2)</h1>
+    <div class="clock" id="liveClock">00:00:00</div>
+    <label for="stationSelect">選擇目前關卡：</label>
+    <select id="stationSelect">
+      <option value="CP01">CP01（第 1 關）</option>
+      <option value="CP02">CP02（第 2 關）</option>
+      <option value="CP03">CP03（第 3 關）</option>
+      <option value="CP04">CP04（第 4 關）</option>
+      <option value="CP05">CP05（第 5 關）</option>
+      <option value="CP06">CP06（第 6 關）</option>
+    </select>
+
+    <button type="button" class="btn btn-green" id="startBtn">啟動 NFC 連續掃描</button>
+    <button type="button" class="btn btn-gray" id="testBeepBtn">測試提示音與震動</button>
+
+    <div class="status-box" id="statusBox">
+      狀態：等待點擊綠色按鈕啟動掃描（防重複冷卻：5 秒）
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong>本地已暫存打卡紀錄</strong>
+      <span class="badge" id="recordCount">0 筆</span>
+    </div>
+    <div style="max-height: 240px; overflow-y: auto; margin-top: 6px;">
+      <table>
+        <thead>
+          <tr>
+            <th>拍卡時間</th>
+            <th>關卡</th>
+            <th>手帶 UID</th>
+          </tr>
+        </thead>
+        <tbody id="logTableBody">
+          <tr><td colspan="3" style="text-align:center; color:#6b7280;">尚無打卡紀錄</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <button type="button" class="btn btn-blue" id="exportBtn">一鍵匯出 Excel 專用 CSV</button>
+    <button type="button" class="btn btn-red" id="clearBtn">清空本機紀錄（僅限賽前重置）</button>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "nfc_offline_logs_v2";
+    const COOLDOWN_MS = 5000;
+    const recentScans = {};
+    let isScanning = false;
+
+    const statusBox = document.getElementById("statusBox");
+    const logTableBody = document.getElementById("logTableBody");
+    const recordCount = document.getElementById("recordCount");
+    const stationSelect = document.getElementById("stationSelect");
+
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function formatTime(d) {
+      return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+    }
+
+    setInterval(() => {
+      document.getElementById("liveClock").textContent = formatTime(new Date());
+    }, 500);
+
+    function setStatus(msg, type) {
+      statusBox.textContent = msg;
+      statusBox.className = "status-box" + (type ? " " + type : "");
+    }
+
+    function playFeedback() {
+      try {
+        if (navigator.vibrate) navigator.vibrate(150);
+      } catch (e) {}
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.25, ctx.currentTime);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.15);
+        }
+      } catch (e) {}
+    }
+
+    function loadRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveRecords(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function renderTable() {
+      const list = loadRecords();
+      recordCount.textContent = list.length + " 筆";
+      if (list.length === 0) {
+        logTableBody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#6b7280;">尚無打卡紀錄</td></tr>';
+        return;
+      }
+      const reversed = list.slice().reverse();
+      logTableBody.innerHTML = reversed.map(r =>
+        "<tr><td>" + r.time + "</td><td>" + r.station + "</td><td>" + r.uid + "</td></tr>"
+      ).join("");
+    }
+
+    document.getElementById("testBeepBtn").addEventListener("click", function() {
+      playFeedback();
+      setStatus("測試成功：已觸發提示音與震動！", "");
+    });
+
+    document.getElementById("startBtn").addEventListener("click", async function() {
+      if (!("NDEFReader" in window)) {
+        setStatus("錯誤：此瀏覽器環境不支援 Web NFC（找不到 NDEFReader）。請確認使用 Android 版 Google Chrome 且網址為 https://", "status-error");
+        return;
+      }
+      if (isScanning) {
+        setStatus("掃描中：請直接將 NFC 手環貼近手機背面感應區...", "status-scanning");
+        return;
+      }
+      setStatus("正在向系統請求 NFC 權限，請留意螢幕彈出視窗...", "");
+      try {
+        const ndef = new NDEFReader();
+        await ndef.scan();
+        isScanning = true;
+        document.getElementById("startBtn").textContent = "NFC 掃描已啟動（運作中）";
+        setStatus("掃描啟動成功！請將 NFC 手環貼近手機背面感應區...", "status-scanning");
+
+        ndef.onreadingerror = () => {
+          setStatus("讀取失敗：手環移開太快或晶片格式異常，請重新貼緊再試一次。", "status-error");
+        };
+
+        ndef.onreading = (event) => {
+          const rawUid = (event.serialNumber || "UNKNOWN_UID").toUpperCase();
+          const station = stationSelect.value;
+          const now = Date.now();
+          const cooldownKey = station + "_" + rawUid;
+
+          if (recentScans[cooldownKey] && (now - recentScans[cooldownKey] < COOLDOWN_MS)) {
+            setStatus("冷卻略過：" + rawUid + " 剛剛已拍過卡（5 秒內不重複記錄）", "");
+            return;
+          }
+          recentScans[cooldownKey] = now;
+
+          const timeStr = formatTime(new Date(now));
+          const records = loadRecords();
+          records.push({ time: timeStr, station: station, uid: rawUid });
+          saveRecords(records);
+          renderTable();
+          playFeedback();
+
+          document.body.classList.remove("flash-success");
+          void document.body.offsetWidth;
+          document.body.classList.add("flash-success");
+
+          setStatus("打卡成功！[" + timeStr + "] " + station + " -> " + rawUid, "status-scanning");
+        };
+      } catch (err) {
+        setStatus("啟動失敗：" + (err && err.message ? err.message : String(err)), "status-error");
+      }
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", function() {
+      const records = loadRecords();
+      if (records.length === 0) {
+        alert("目前沒有任何打卡紀錄可以匯出！");
+        return;
+      }
+      const station = stationSelect.value;
+      let csv = "﻿拍卡時間,關卡編號,手帶UID
+";
+      records.forEach(r => {
+        csv += r.time + "," + r.station + "," + r.uid + "
+";
+      });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = station + "_打卡紀錄.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", function() {
+      if (confirm("確定要清空這部手機上的所有本機打卡紀錄嗎？此動作無法復原！")) {
+        localStorage.removeItem(STORAGE_KEY);
+        renderTable();
+        setStatus("已清空本機紀錄，可重新開始掃描。", "");
+      }
+    });
+
+    renderTable();
+  </script>
+</body>
+</html>
